@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>เกมเติมคำหมวดอาหาร</title>
+  <style>
+    body {
+      font-family: 'Segoe UI', sans-serif;
+      text-align: center;
+      background: linear-gradient(to right, #fdfcfb, #fae3d9);
+      padding: 10px;
+      margin: 0;
+    }
+    h1 {
+      color: #c0392b;
+      /* ขนาดตัวอักษรปรับตามความกว้างหน้าจอขั้นต่ำ 24px */
+      font-size: clamp(24px, 8vw, 48px);
+      margin-bottom: 10px;
+    }
+    img {
+      /* รูปภาพกว้างเต็มที่ 90% ของหน้าจอ และไม่เกิน 400px */
+      width: 90vw;
+      max-width: 400px;
+      height: auto;
+      margin: 10px auto;
+      border-radius: 10px;
+      box-shadow: 0 4px 8px rgba(0,0,0,0.1);
+      display: block;
+    }
+    .word-container {
+      margin: 10px auto;
+      max-width: 95vw;
+      background: #fff6f0;
+      padding: 15px;
+      border-radius: 16px;
+      box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+      /* ให้ขนาดตามหน้าจอ */
+      width: 100%;
+      box-sizing: border-box;
+    }
+    input, button {
+      padding: 14px;
+      /* ขนาดตัวอักษรปรับตามความกว้างหน้าจอขั้นต่ำ 16px */
+      font-size: clamp(16px, 4vw, 20px);
+      margin: 8px auto;
+      border: 1px solid #aaa;
+      border-radius: 5px;
+      width: 90vw;  /* ขยายเต็มหน้าจอเกือบทั้งหมด */
+      max-width: 350px;
+      display: block;
+      box-sizing: border-box;
+    }
+    button {
+      background-color: #e67e22;
+      color: white;
+      cursor: pointer;
+      transition: background-color 0.3s;
+    }
+    button:hover:not(:disabled) {
+      background-color: #cf711c;
+    }
+    .result {
+      font-size: clamp(16px, 4vw, 20px);
+      margin-top: 10px;
+      min-height: 24px;
+    }
+    #score {
+      font-size: clamp(18px, 5vw, 22px);
+      margin-bottom: 15px;
+      font-weight: bold;
+    }
+    .hidden-letter {
+      color: red;
+      font-weight: bold;
+      font-size: clamp(20px, 5vw, 28px);
+    }
+  </style>
+</head>
+<body>
+
+  <h1>เกมเติมคำหมวดอาหาร 🍔🍎</h1>
+  <p>เติมคำให้ถูกต้อง แล้วกด "ตรวจคำตอบ"</p>
+  <div id="score">คะแนน: 0</div>
+
+  <div class="word-container" id="wordContainer"></div>
+
+  <script>
+    const foodWords = [
+      { word: "apple", image: "https://upload.wikimedia.org/wikipedia/commons/1/15/Red_Apple.jpg" },
+      { word: "banana", image: "https://upload.wikimedia.org/wikipedia/commons/8/8a/Banana-Single.jpg" },
+      { word: "bread", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRkOAIl9N99juE0LtiIPDWenkHcPr714Uh5sg&s" },
+      { word: "cheese", image: "https://www.healthyfood.com/wp-content/uploads/2017/03/Guide_to_cheese-1024x851.jpg" },
+      { word: "donut", image: "https://cdn.britannica.com/38/230838-050-D0173E79/doughnuts-donuts.jpg" },
+      { word: "egg", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcReDbYSvGIx0NQg63ZTseegKrnI8sirXuZTXQ&s" },
+      { word: "fish", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcTfHlcmASZgNOAA0mtIwob78oSLwGP1PybjDQ&s" },
+      { word: "grapes", image: "https://upload.wikimedia.org/wikipedia/commons/b/bb/Table_grapes_on_white.jpg" },
+      { word: "honey", image: "https://5.imimg.com/data5/UD/MB/MY-42635865/natural-honey-500x500.jpg" },
+      { word: "icecream", image: "https://www.keep-calm-and-eat-ice-cream.com/wp-content/uploads/2022/08/Ice-cream-sundae-hero-11.jpg" },
+      { word: "juice", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/f/fd/Orange_juice_1.jpg/960px-Orange_juice_1.jpg" },
+      { word: "lemon", image: "https://upload.wikimedia.org/wikipedia/commons/thumb/e/e4/Lemon.jpg/960px-Lemon.jpg" },
+      { word: "milk", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcR_JGCapvrsta5VNHS1kzYH9WIiAeGhPZ6GyA&s" },
+      { word: "noodles", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcT63XBtZDHSR8VlC8jX5gS2x6Qpl-HniGRhFg&s" },
+      { word: "orange", image: "https://upload.wikimedia.org/wikipedia/commons/c/c4/Orange-Fruit-Pieces.jpg" },
+      { word: "pizza", image: "https://upload.wikimedia.org/wikipedia/commons/d/d3/Supreme_pizza.jpg" },
+      { word: "rice", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRt2XHCoCDr70KoI0RgvE8zrWiNdCWwTujFVg&s" },
+      { word: "salad", image: "https://www.tasteofhome.com/wp-content/uploads/2025/02/Favorite-Mediterranean-Salad_EXPS_TOHcom25_41556_MD_P2_02_05_1b.jpg" },
+      { word: "toast", image: "https://encrypted-tbn0.gstatic.com/images?q=tbn:ANd9GcRvPwC5S9R0pKG8dJYNLMK71PFDmmNv_bU7oA&s" },
+      { word: "water", image: "https://cdn.hswstatic.com/gif/water-update.jpg" }
+    ];
+
+    let usedWords = [];
+    let score = 0;
+    const wordContainer = document.getElementById("wordContainer");
+    const scoreDisplay = document.getElementById("score");
+
+    function speakWord(word) {
+      const utter = new SpeechSynthesisUtterance(word);
+      speechSynthesis.speak(utter);
+    }
+
+    function getRandomFoodWord() {
+      if (usedWords.length === foodWords.length) {
+        usedWords = [];
+        alert("เริ่มสุ่มคำใหม่ทั้งหมดแล้ว!");
+      }
+
+      let remaining = foodWords.filter((_, i) => !usedWords.includes(i));
+      let randomIndex = Math.floor(Math.random() * remaining.length);
+      let wordIndex = foodWords.findIndex(w => w.word === remaining[randomIndex].word);
+      usedWords.push(wordIndex);
+      return foodWords[wordIndex];
+    }
+
+    function showNextWord() {
+      wordContainer.innerHTML = "";
+      const { word, image } = getRandomFoodWord();
+      const blankWord = word.split("");
+
+      const blanks = [];
+      while (blanks.length < Math.min(2, word.length)) {
+        const idx = Math.floor(Math.random() * blankWord.length);
+        if (!blanks.includes(idx)) blanks.push(idx);
+      }
+
+      const displayWord = blankWord.map((ch, i) =>
+        blanks.includes(i) ? `<span class="hidden-letter">_</span>` : ch
+      ).join("");
+
+      const element = document.createElement("div");
+      element.innerHTML = `
+        <img src="${image}" alt="${word}" />
+        <p>เติมคำ: ${displayWord}</p>
+        <input type="text" placeholder="กรอกคำให้ถูกต้อง" />
+        <button>ตรวจคำตอบ</button>
+        <button id="skipBtn">ข้ามคำนี้</button>
+        <div class="result"></div>
+      `;
+
+      const input = element.querySelector("input");
+      const checkButton = element.querySelector("button");
+      const skipButton = element.querySelector("#skipBtn");
+      const result = element.querySelector(".result");
+
+      checkButton.addEventListener("click", () => {
+        if (!input.value.trim()) {
+          result.textContent = "⚠️ กรุณากรอกคำก่อนตรวจ";
+          result.style.color = "orange";
+          return;
+        }
+        if (input.value.toLowerCase() === word.toLowerCase()) {
+          result.textContent = "✅ ถูกต้อง!";
+          result.style.color = "green";
+          score++;
+          scoreDisplay.textContent = `คะแนน: ${score}`;
+          input.disabled = true;
+          checkButton.disabled = true;
+          skipButton.disabled = true;
+          speakWord(word);
+          setTimeout(() => showNextWord(), 1000);
+        } else {
+          result.textContent = "❌ ผิด ลองอีกครั้ง";
+          result.style.color = "red";
+        }
+      });
+
+      skipButton.addEventListener("click", () => {
+        showNextWord();
+      });
+
+      wordContainer.appendChild(element);
+    }
+
+    showNextWord();
+  </script>
+</body>
+</html>
